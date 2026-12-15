@@ -2,7 +2,7 @@ export default async function handler(req, res) {
   const isWhatsApp = req.headers['x-requested-with'] === 'com.whatsapp' || req.headers['x-requested-with'] === 'com.whatsapp.w4b'
   
   if (isWhatsApp) {
-    res.send(showHTML(req.params.userid))
+    res.send(showHTML(req.query.userid))
   } else {
     res.json({ status: false })
   }
