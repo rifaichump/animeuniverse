@@ -50,11 +50,11 @@ function showHTML(user) {
         if (verified) {
             localStorage.setItem('user', user);
             
-            message.textContent = 'Anda sudah verifikasi sebelumnya: ' + verified.split('@')[0];
+            message.textContent = 'Anda sudah verifikasi sebelumnya';
         } else {
             localStorage.setItem('user', user);
 
-            message.textContent = 'Verifikasi berhasil: ' + user.split('@')[0];
+            message.textContent = 'Verifikasi berhasil';
         }
     <\/script>
 </body>

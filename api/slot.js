@@ -90,7 +90,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:calc(va
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}</style></head><body>
 <div class="app">
   <header>
-    <div class="title">Mesin Slot</div>
+    <div class="title">AU77 - Mesin Slot</div>
     <div class="hr">
       <div class="bal"><small>Bet</small><b id="bal">0</b></div>
       <button class="ibtn" id="info" aria-label="Tabel hadiah">?</button>
@@ -252,7 +252,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:calc(va
       if (!r.ok) throw new Error(j.error || "Gagal memuat data");
       balance = shown = j.balance;
       bet = Math.max(5, Math.min(bet, Math.max(balance, 5)));
-      if (balance < 5) msg("Bet kamu kurang dari 5", "Tukar uangmu jadi bet lewat bot: buybet 5");
+      if (balance < 5) msg("Bet kamu kurang dari 5", "Tukar uangmu jadi bet lewat bot: /buybet 5");
     } catch (e) {
       msg("⚠️ " + e.message, "Muat ulang halaman");
     }
@@ -298,7 +298,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:calc(va
     await tween(balance, 600);
     busy = false;
     if (bet > balance) bet = Math.max(5, balance);
-    if (balance < 5) msg("Bet kamu kurang dari 5", "Tukar uangmu jadi bet lewat bot: buybet 5");
+    if (balance < 5) msg("Bet kamu kurang dari 5", "Tukar uangmu jadi bet lewat bot: /buybet 5");
     render();
   }
 
