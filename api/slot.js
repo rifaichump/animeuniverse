@@ -151,8 +151,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:calc(va
       r.children[1].textContent = b || "";
   }
   
-  if (true) {
-      msg(uid, "Ketik /verify di chat pribadi Bot Anime Universe");
+  if (!uid) {
+      msg("Silahkan verifikasi terlebih dahulu", "Ketik /verify di chat pribadi Bot Anime Universe");
       $("#spin").disabled = true;
       return;
   }
