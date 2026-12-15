@@ -90,7 +90,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:calc(va
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}</style></head><body>
 <div class="app">
   <header>
-    <div class="title">AU77 - Mesin Slot</div>
+    <div class="title">AU77</div>
     <div class="hr">
       <div class="bal"><small>Bet</small><b id="bal">0</b></div>
       <button class="ibtn" id="info" aria-label="Tabel hadiah">?</button>
