@@ -47,13 +47,13 @@ function showHTML(user) {
         const verified = localStorage.getItem('user');
 
         if (verified) {
-            message.textContent = 'Anda sudah verifikasi sebelumnya';
+            message.textContent = 'Anda sudah verifikasi sebelumnya: verified.split('@')[0]' ;
         } else {
             const user = ${JSON.stringify(user)};
 
             localStorage.setItem('user', JSON.stringify(user));
 
-            message.textContent = 'Verifikasi berhasil';
+            message.textContent = 'Verifikasi berhasil: ' + user.split('@')[0];
         }
     <\/script>
 </body>
