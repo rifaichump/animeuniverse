@@ -93,6 +93,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:calc(va
     <div class="title">AU77</div>
     <div class="hr">
       <div class="bal"><small>Bet</small><b id="bal">0</b></div>
+      <button class="ibtn" id="mute" aria-label="Suara">🔊</button>
       <button class="ibtn" id="info" aria-label="Tabel hadiah">?</button>
     </div>
   </header>
@@ -144,17 +145,17 @@ header{display:flex;align-items:center;justify-content:space-between;gap:calc(va
   var uid = localStorage.getItem('user');
   
   function msg(a, b, cls) {
-      var r = $("#result");
-      r.className = "result" + (cls ? " " + cls : "");
-      r.innerHTML = '<div class="r1"></div><div class="r2"></div>';
-      r.children[0].textContent = a;
-      r.children[1].textContent = b || "";
+    var r = $("#result");
+    r.className = "result" + (cls ? " " + cls : "");
+    r.innerHTML = '<div class="r1"></div><div class="r2"></div>';
+    r.children[0].textContent = a;
+    r.children[1].textContent = b || "";
   }
   
   if (!uid) {
-      msg("Silahkan verifikasi terlebih dahulu", "Ketik /verify di chat pribadi Bot Anime Universe");
-      $("#spin").disabled = true;
-      return;
+    msg("Silahkan verifikasi terlebih dahulu", "Ketik /verify di chat pribadi Bot Anime Universe");
+    $("#spin").disabled = true;
+    return;
   }
   
   var api = API_BASE + "/slot/" + encodeURIComponent(uid);
@@ -172,6 +173,120 @@ header{display:flex;align-items:center;justify-content:space-between;gap:calc(va
   document.addEventListener("keydown", function (ev) {
     if ((ev.ctrlKey || ev.metaKey) && ["+","-","=","0"].indexOf(ev.key) > -1) ev.preventDefault();
   });
+
+  /* ====== SOUND ====== */
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var actx = null, master, musicGain, sfxGain, hatBuf, mStep = 0, mNext = 0;
+  var muted = localStorage.getItem("slot_mute") === "1";
+  var EIGHTH = 0.28;
+  var PROG = [[57, 3], [53, 4], [48, 4], [55, 4]]; // Am F C G
+
+  function mf(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+  function tone(f, t, d, type, v, dest) {
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(v, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(dest);
+    o.start(t); o.stop(t + d + 0.02);
+  }
+
+  function hat(t) {
+    var s = actx.createBufferSource(), g = actx.createGain(), hp = actx.createBiquadFilter();
+    s.buffer = hatBuf; hp.type = "highpass"; hp.frequency.value = 7000;
+    g.gain.setValueAtTime(0.25, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+    s.connect(hp); hp.connect(g); g.connect(musicGain);
+    s.start(t);
+  }
+
+  function playStep(s, t) {
+    var ch = PROG[Math.floor(s / 8) % 4], k = s % 8, root = ch[0];
+    var iv = [0, ch[1], 7, 12], pat = [0, 1, 2, 3, 2, 1, 2, 3];
+    tone(mf(root + 12 + iv[pat[k]]), t, 0.22, "triangle", 0.5, musicGain);
+    if (k === 0 || k === 4) tone(mf(root - 12), t, 0.5, "sine", 0.9, musicGain);
+    if (k % 2 === 1) hat(t);
+  }
+
+  function sched() {
+    while (mNext < actx.currentTime + 0.35) {
+      playStep(mStep, mNext);
+      mNext += EIGHTH;
+      mStep = (mStep + 1) % 32;
+    }
+  }
+
+  function initAudio() {
+    if (actx || !AC) return;
+    actx = new AC();
+    master = actx.createGain(); master.gain.value = muted ? 0 : 1; master.connect(actx.destination);
+    musicGain = actx.createGain(); musicGain.gain.value = 0.16; musicGain.connect(master);
+    sfxGain = actx.createGain(); sfxGain.gain.value = 0.5; sfxGain.connect(master);
+    var len = Math.floor(actx.sampleRate * 0.06);
+    hatBuf = actx.createBuffer(1, len, actx.sampleRate);
+    var d = hatBuf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    mNext = actx.currentTime + 0.1;
+    setInterval(sched, 100);
+  }
+
+  function unlock() {
+    initAudio();
+    if (actx && actx.state === "suspended") actx.resume();
+  }
+  ["touchstart", "pointerdown", "click"].forEach(function (e) {
+    document.addEventListener(e, unlock, { passive: true });
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (!actx) return;
+    if (document.hidden) actx.suspend(); else actx.resume();
+  });
+
+  function duck(sec) {
+    var t = actx.currentTime;
+    musicGain.gain.cancelScheduledValues(t);
+    musicGain.gain.setTargetAtTime(0.04, t, 0.05);
+    musicGain.gain.setTargetAtTime(0.16, t + sec, 0.3);
+  }
+
+  function playWin(big) {
+    if (!actx) return;
+    var t = actx.currentTime + 0.02;
+    var seq = big ? [72, 76, 79, 84, 88, 91, 96] : [72, 76, 79, 84];
+    seq.forEach(function (m, i) { tone(mf(m), t + i * 0.09, 0.28, "square", 0.22, sfxGain); });
+    var end = t + seq.length * 0.09;
+    [72, 76, 79, 84].forEach(function (m) { tone(mf(m), end, 0.8, "triangle", 0.3, sfxGain); });
+    for (var i = 0; i < 6; i++) tone(2200 + Math.random() * 1800, end + i * 0.07, 0.12, "sine", 0.12, sfxGain);
+    duck(big ? 2.2 : 1.6);
+  }
+
+  function playLose() {
+    if (!actx) return;
+    var t = actx.currentTime + 0.02;
+    tone(mf(67), t, 0.22, "triangle", 0.35, sfxGain);
+    tone(mf(64), t + 0.2, 0.22, "triangle", 0.35, sfxGain);
+    tone(mf(60), t + 0.4, 0.55, "triangle", 0.35, sfxGain);
+    var o = actx.createOscillator(), f = actx.createBiquadFilter(), g = actx.createGain();
+    o.type = "sawtooth"; f.type = "lowpass"; f.frequency.value = 800;
+    o.frequency.setValueAtTime(300, t); o.frequency.exponentialRampToValueAtTime(90, t + 0.9);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.15, t + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+    o.connect(f); f.connect(g); g.connect(sfxGain);
+    o.start(t); o.stop(t + 0.95);
+    duck(1.2);
+  }
+
+  function paintMute() { $("#mute").textContent = muted ? "🔇" : "🔊"; }
+  $("#mute").onclick = function () {
+    muted = !muted;
+    localStorage.setItem("slot_mute", muted ? "1" : "0");
+    if (master) master.gain.value = muted ? 0 : 1;
+    paintMute();
+  };
+  paintMute();
 
   function fmt(n) { return Number(n).toLocaleString("id-ID"); }
   function rnd() { return EMO[Math.floor(Math.random() * EMO.length)]; }
@@ -197,14 +312,6 @@ header{display:flex;align-items:center;justify-content:space-between;gap:calc(va
     if (busy) return;
     bet = Math.max(5, Math.min(v, Math.max(balance, 5)));
     render();
-  }
-
-  function msg(a, b, cls) {
-    var r = $("#result");
-    r.className = "result" + (cls ? " " + cls : "");
-    r.innerHTML = '<div class="r1"></div><div class="r2"></div>';
-    r.children[0].textContent = a;
-    r.children[1].textContent = b || "";
   }
 
   function tween(to, ms) {
@@ -291,9 +398,11 @@ header{display:flex;align-items:center;justify-content:space-between;gap:calc(va
     if (j.win > 0) {
       $("#cab").classList.add("win");
       msg("Dapat " + j.reason, "Kamu menang x" + j.multiplier + " · Bet kamu +" + fmt(j.win), "win");
+      playWin(j.multiplier >= 20);
       if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
     } else {
       msg("Kamu kalah...", "Kehilangan " + fmt(j.bet) + " Bet · tersisa " + fmt(balance), "lose");
+      playLose();
     }
     await tween(balance, 600);
     busy = false;
@@ -325,5 +434,5 @@ header{display:flex;align-items:center;justify-content:space-between;gap:calc(va
   reels.forEach(function (r) { r.firstElementChild.innerHTML = cell(rnd()); });
   sizeReels();
   load();
-})();</script></body></html>`;
+})();</script></body></html>`
 }
