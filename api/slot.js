@@ -279,6 +279,18 @@ header{display:flex;align-items:center;justify-content:space-between;gap:calc(va
     duck(1.2);
   }
 
+  /* suara reel berputar: tik-tik melambat lalu "tuk" saat berhenti */
+  function reelSound(dur) {
+    if (!actx) return;
+    var t0 = actx.currentTime + 0.02, n = 19, s = dur / 1000;
+    for (var k = 1; k < n; k++) {
+      var t = t0 + s * (1 - Math.pow(1 - k / n, 1 / 3));
+      tone(1250 - k * 25, t, 0.035, "square", 0.06, sfxGain);
+    }
+    tone(170, t0 + s, 0.16, "sine", 0.6, sfxGain);
+    tone(85, t0 + s, 0.2, "sine", 0.5, sfxGain);
+  }
+
   function paintMute() { $("#mute").textContent = muted ? "🔇" : "🔊"; }
   $("#mute").onclick = function () {
     muted = !muted;
@@ -337,6 +349,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:calc(va
     strip.innerHTML = arr.map(cell).join("");
     void strip.offsetHeight;
     reel.classList.add("spinning");
+    reelSound(dur);
     strip.style.transition = "transform " + dur + "ms cubic-bezier(.12,.7,.18,1)";
     strip.style.transform = "translateY(-" + (arr.length - 1) * h + "px)";
     return new Promise(function (res) {
