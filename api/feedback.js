@@ -52,7 +52,7 @@ button:disabled{opacity:.55}
 <main>
 <header>
 <h1>Anime Universe</h1>
-<p>Punya ide, saran, atau keluhan? Tulis di sini. Masukanmu membantu grup Anime Universe makin keren.</p>
+<p>Punya ide, saran, atau keluhan? Tulis di sini. Masukanmu membantu grup Anime Universe makin asik.</p>
 </header>
 <form id="form">
 <label for="name">Nama</label>
