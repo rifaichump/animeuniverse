@@ -76,7 +76,7 @@ const form = $("form"), nameEl = $("name"), textEl = $("text"), btn = $("btn"), 
 const count = () => $("count").textContent = textEl.value.length + "/1000";
 textEl.addEventListener("input", count);
 
-const KEY = "au_masukan_1";
+const KEY = "au_masukan_2";
 const showDone = () => {
   document.activeElement.blur();
   form.inert = true;
